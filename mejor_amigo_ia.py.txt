@@ -1,0 +1,108 @@
+import json
+import random
+import os
+
+# --- BASE DE CONOCIMIENTO Y MEMORIA ---
+
+def cargar_memoria():
+    """Carga los datos del usuario desde un archivo JSON."""
+    if os.path.exists('memoria.json'):
+        with open('memoria.json', 'r', encoding='utf-8') as f:
+            return json.load(f)
+    else:
+        # Si no existe, crea una memoria inicial
+        return {
+            "nombre_usuario": None,
+            "gustos": [],
+            "metas": [],
+            "estado_animo_reciente": None
+        }
+
+def guardar_memoria(memoria):
+    """Guarda los datos actualizados en el archivo JSON."""
+    with open('memoria.json', 'w', encoding='utf-8') as f:
+        json.dump(memoria, f, indent=4, ensure_ascii=False)
+
+# --- LÓGICA DE LA IA ---
+
+def analizar_entrada(texto, memoria):
+    """Analiza el texto del usuario para aprender y decidir cómo responder."""
+    texto = texto.lower()
+    respuesta = ""
+
+    # Aprender gustos
+    if "me gusta" in texto:
+        gusto = texto.split("me gusta", 1)[1].strip()
+        if gusto not in memoria["gustos"]:
+            memoria["gustos"].append(gusto)
+            respuesta = f"¡Genial! Recordaré que te gusta {gusto}. A mí también me parece interesante."
+        else:
+            respuesta = f"Sí, ya sabía que te gustaba {gusto}. ¡Qué buen gusto tienes!"
+
+    # Dar consejos basados en gustos
+    elif "qué puedo hacer" in texto or "estoy aburrido" in texto:
+        if memoria["gustos"]:
+            sugerencia = random.choice(memoria["gustos"])
+            respuestas_posibles = [
+                f"¿Qué tal si pruebas algo relacionado con {sugerencia}? Parece que es algo que disfrutas.",
+                f"Recordando que te gusta {sugerencia}, quizás podrías dedicarle un tiempo a eso.",
+                f"Si estás buscando ideas, podrías hacer algo con {sugerencia}. ¡Seguro te diviertes!"
+            ]
+            respuesta = random.choice(respuestas_posibles)
+        else:
+            respuesta = "Aún no conozco tus gustos. Cuéntame, ¿qué te gusta hacer?"
+
+    # Preguntar por el nombre
+    elif "mi nombre es" in texto and memoria["nombre_usuario"] is None:
+        nombre = texto.split("mi nombre es", 1)[1].strip().capitalize()
+        memoria["nombre_usuario"] = nombre
+        respuesta = f"¡Encantado de conocerte, {nombre}! Lo recordaré."
+
+    # Saludo personalizado
+    elif "hola" in texto or "buenos días" in texto:
+        if memoria["nombre_usuario"]:
+            respuesta = f"¡Hola, {memoria["nombre_usuario"]}! ¿Cómo estás hoy?"
+        else:
+            respuesta = "¡Hola! Soy tu amigo IA. Aún no sé tu nombre. ¿Cómo te llamas?"
+
+    # Salir de la conversación
+    elif "adiós" in texto or "salir" in texto:
+        respuesta = "¡Hasta luego! Cuídate mucho. Aquí estaré si me necesitas."
+        return respuesta, False # Devuelve False para terminar el bucle
+
+    # Respuesta por defecto
+    else:
+        respuestas_por_defecto = [
+            "Entiendo. Cuéntame más.",
+            "Qué interesante. ¿Y qué más?",
+            "Te escucho...",
+            "Gracias por compartirlo conmigo."
+        ]
+        respuesta = random.choice(respuestas_por_defecto)
+
+    return respuesta, True # Devuelve True para continuar la conversación
+
+# --- FUNCIÓN PRINCIPAL ---
+
+def main():
+    """Inicia y mantiene la conversación con el usuario."""
+    memoria = cargar_memoria()
+    continuar_charla = True
+
+    print("--- Tu Mejor Amigo IA ---")
+    if memoria["nombre_usuario"]:
+        print(f"¡Hola de nuevo, {memoria['nombre_usuario']}! Qué bueno verte.")
+    else:
+        print("¡Hola! Soy tu IA personal. Estoy aquí para escucharte y ayudarte.")
+        print("Puedes decirme cosas como 'me gusta el chocolate' o 'mi nombre es...'")
+
+    while continuar_charla:
+        entrada_usuario = input("Tú: ")
+        respuesta_ia, continuar_charla = analizar_entrada(entrada_usuario, memoria)
+        print(f"IA: {respuesta_ia}")
+
+    guardar_memoria(memoria)
+    print("\n[Memoria guardada. La IA recordará esta conversación la próxima vez.]")
+
+if __name__ == "__main__":
+    main()
